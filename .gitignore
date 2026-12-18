@@ -1,0 +1,13 @@
+# Dependencias
+node_modules/
+
+# Variables de entorno y secretos
+.env
+.env.local
+
+# Datos del servidor (base de datos, certificados TLS, copias)
+/backend/data/
+*.traza
+
+# Build generado (se reconstruye con npm run build)
+/frontend-vue/dist/

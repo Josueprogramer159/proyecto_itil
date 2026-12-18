@@ -1,0 +1,21 @@
+{
+  "name": "traza-backend",
+  "version": "5.0.0",
+  "private": true,
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "db:check": "node src/mysql.cjs",
+    "db:schema": "node sql/install.cjs",
+    "start": "node server.cjs",
+    "dev": "node --watch server.cjs --dev",
+    "test": "node test/schedule.cjs && node test/auth.cjs",
+    "test:lan": "node test/lan.cjs",
+    "test:browser": "node test/auth-browser.cjs"
+  },
+  "dependencies": {
+    "express": "5.3.0",
+    "mysql2": "3.27.0"
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "name": "traza-itil",
+  "version": "5.0.0",
+  "private": true,
+  "scripts": {
+    "setup": "npm --prefix backend ci && npm --prefix frontend-vue ci && npm run build",
+    "build": "npm --prefix frontend-vue run build",
+    "dev": "npm --prefix backend run dev",
+    "dev:vue": "npm --prefix frontend-vue run dev",
+    "start": "npm --prefix backend start",
+    "db:check": "npm --prefix backend run db:check",
+    "db:schema": "npm --prefix backend run db:schema",
+    "test:mysql": "node backend/test/mysql-schema.cjs",
+    "test": "npm --prefix backend test",
+    "test:lan": "npm --prefix backend run test:lan",
+    "test:browser": "npm --prefix backend run test:browser",
+    "db:schema:dev": "node backend/sql/install.cjs --dev",
+    "db:migrate": "node backend/sql/migrate.cjs",
+    "db:migrate:dev": "node backend/sql/migrate.cjs --dev",
+    "test:migration": "node backend/test/migration.cjs backend/data/traza.sqlite backend/data/development/traza.sqlite"
+  }
+}
