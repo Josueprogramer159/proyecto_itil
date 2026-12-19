@@ -1,4 +1,6 @@
 <script setup>
+import Permissions from './Permissions.vue'
+import TeamPanel from './TeamPanel.vue'
 import { computed, onMounted } from 'vue'
 import { S, tick, isAdmin } from '../../engine/state.js'
 import { adminSection } from '../../engine/auth.js'
@@ -12,6 +14,8 @@ onMounted(() => { if (isAdmin() && !S.directory.length) administration() })
 </script>
 
 <template>
-  <div v-if="html" v-html="html"></div>
+  <TeamPanel />
+  <Permissions />
+  <div v-if="html" v-safe="html"></div>
   <div v-else class="card"><p>Cargando cuentas y actividad…</p></div>
 </template>

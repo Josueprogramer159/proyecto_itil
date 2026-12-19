@@ -30,7 +30,7 @@ async function browserFlow(){
     }
     const submit=async values=>{
         await wait(()=>$('dialog[open]'))
-        for(const [k,v] of Object.entries(values))form.elements.namedItem(k).value=v
+        for(const [k,v] of Object.entries(values)){if(!form.elements.namedItem(k))throw Error('Campo ausente '+k);form.elements.namedItem(k).value=v}
         for(const c of form.querySelectorAll('[type=checkbox]'))c.checked=true
         if(!form.checkValidity())throw Error('Campo inválido '+form.querySelector(':invalid').name)
         form.requestSubmit()
@@ -46,12 +46,29 @@ async function browserFlow(){
     await submit({name:'Laura Vera',login:'laura',role:'Revisor',password,confirm:password})
     await refresh()
     plan(true)
-    await submit({org:'Empresa',service:'Mesa de ayuda',ref:'REF',scope:'Alcance completo',method:'Muestreo total',mode:'Profesional'})
+    await submit({org:'Empresa',service:'Mesa de ayuda',ref:'REF',scope:'Alcance completo <b id="marca-prueba">Texto literal</b>',method:'Muestreo total',mode:'Profesional'})
     for(const button of document.querySelectorAll('aside nav button')){
         button.click()
         await wait(()=>button.classList.contains('active'))
+        if($('#marca-prueba')||$('section [onclick],section script'))throw Error('HTML no saneado')
+        if(button.textContent.includes('Prácticas')){
+          await wait(()=>document.querySelectorAll('section article').length===34)
+          const search=$('section input[type=search]')
+          search.value='GG02'
+          search.dispatchEvent(new Event('input'))
+          await wait(()=>document.querySelectorAll('section article').length===1)
+        }
+        if(button.textContent.includes('Informe')){
+          const select=$('section select')
+          for(let i=1;i<select.options.length;i++){
+            select.selectedIndex=i
+            select.dispatchEvent(new Event('change'))
+            await wait(()=>$('section .insight')?.innerText.includes(select.value))
+          }
+        }
         if(!$('section h1')||!$('section').innerText.trim())throw Error('Vista vacía '+button.textContent)
     }
+    await api('membership',{id:S.a.id,login:'laura',active:true,reason:'Revisión asignada'})
     const before=JSON.stringify(await api('list'))
     const practice=document.querySelector('nav a#practice')
     if(!practice||practice.target!=='_blank')throw Error('Falta el acceso a la simulación')
@@ -83,6 +100,18 @@ async function browserFlow(){
         await view(9)
         if(!$('section').textContent.includes('Visita del auditor'))throw Error(tab)
     }
+    const createObjectURL=URL.createObjectURL, click=HTMLAnchorElement.prototype.click
+    let exportFile
+    URL.createObjectURL=blob=>{ exportFile=blob;return createObjectURL(blob) }
+    HTMLAnchorElement.prototype.click=function(){}
+    try{
+      for(const format of ['CSV','ICS','Excel']){
+        exportFile=null
+        await exportTasks(format)
+        const content=await exportFile.text()
+        if(!content.includes('Visita del auditor')||format==='Excel'&&!content.startsWith('PK')||format==='ICS'&&!content.includes('BEGIN:VEVENT'))throw Error('Exportación '+format)
+      }
+    }finally{URL.createObjectURL=createObjectURL;HTMLAnchorElement.prototype.click=click}
     await openAlerts()
     closeModal()
     await pause()
@@ -105,7 +134,44 @@ async function browserFlow(){
         await submit({desc:'Registro comprobado'})
     }
     await upload(null)
+    location.hash='/madurez'
+    await wait(()=>$('section form [name=practice]')?.options.length>1)
+    const entry=$('section form')
+    function choose(k,n){
+      const field=entry.elements.namedItem(k)
+      field.selectedIndex=n
+      field.dispatchEvent(new Event('change'))
+    }
+    const practiceField=entry.elements.namedItem('practice')
+    choose('practice',[...practiceField.options].findIndex(x=>x.textContent==='Gestión de incidentes'))
+    await pause()
+    choose('initial',1);choose('target',4);choose('reached',2);choose('evidence',1)
+    for(const [k,value] of Object.entries({reason:'Evaluación sustentada',date:today()})){
+      const field=entry.elements.namedItem(k)
+      field.value=value;field.dispatchEvent(new Event('input'))
+    }
+    entry.requestSubmit()
+    await wait(()=>S.a.records.some(r=>r.type==='maturity'))
     if(taskById('T1').pct!==100||taskById('H1').pct===100)throw Error('Avance de prueba')
+    await view(4)
+    const picture=document.createElement('canvas')
+    picture.width=20;picture.height=10
+    const png=await new Promise(resolve=>picture.toBlob(resolve))
+    const pdfParts=['<< /Type /Catalog /Pages 2 0 R >>','<< /Type /Pages /Kids [3 0 R] /Count 1 >>','<< /Type /Page /Parent 2 0 R /MediaBox [0 0 60 100] /Resources <<>> >>']
+    let pdf='%PDF-1.4\n'
+    const offsets=pdfParts.map((s,i)=>{const n=pdf.length;pdf+=(i+1)+' 0 obj\n'+s+'\nendobj\n';return String(n).padStart(10,'0')+' 00000 n \n'})
+    pdf+='xref\n0 4\n0000000000 65535 f \n'+offsets.join('')+'trailer\n<< /Root 1 0 R /Size 4 >>\nstartxref\n'+pdf.length+'\n%%EOF'
+    for(const [name,body,mime] of [['imagen.png',png,'image/png'],['documento.pdf',pdf,'application/pdf']]){
+      const dt=new DataTransfer()
+      dt.items.add(new File([body],name,{type:mime}))
+      $('.drop-area').dispatchEvent(new DragEvent('drop',{dataTransfer:dt,bubbles:true,cancelable:true}))
+      await wait(()=>dlg.open&&form.elements.file.files.length)
+      await submit({source:'Equipo de pruebas',target:'0',desc:'Evidencia de integración'})
+      const row=Array.from(document.querySelectorAll('section details')).find(el=>el.textContent.includes(name))
+      row.open=true
+      row.querySelector('button:last-child').click()
+      await wait(()=>row.querySelector('canvas')?.width>0&&row.querySelector('canvas').width!==300)
+    }
     await view(5)
     if($('section').textContent.includes('Verificar corrección'))throw Error('Revisión propia')
     await api('logout')
@@ -116,7 +182,11 @@ async function browserFlow(){
     if(!$('section').textContent.includes('Verificar corrección')||$('section').textContent.includes('Editar y dar seguimiento'))throw Error('Permisos de revisión')
     await upload(0)
     if(taskById('H1').pct!==100)throw Error('Avance de hallazgo')
-    const restored=await readBackup(await seal(S.a,password),password)
+    const sealed=await seal(S.a,password)
+    const restored=await readBackup(sealed,password)
+    const truncated=sealed.slice(0,sealed.size-1)
+    if(await readBackup(truncated,password).then(()=>true,()=>false))throw Error('Respaldo incompleto aceptado')
+    if(!restored.records.some(r=>r.type==='maturity'))throw Error('Copia de madurez')
     if(restored.schedule.items.M1.pct!==100)throw Error('Copia de actividades')
     if(!report().includes('Laura Vera (@laura)'))throw Error('Falta la cuenta en el informe')
     await view(7)
@@ -129,13 +199,17 @@ server.prependListener('request',(req,res)=>{
     if(process.env.DEBUG_VUE)console.log(req.url)
     if(req.url==='/'){
         const end=res.end.bind(res)
-        res.end=body=>end(body.toString().replace('</body>',`<script type="module">
+        const set=res.setHeader.bind(res)
+        res.setHeader=(k,v)=>set(k,k.toLowerCase()==='content-security-policy'?v.replace("script-src 'self'","script-src 'self' 'nonce-e2e'"):v)
+        res.end=body=>end(body.toString().replace('</body>',`<script type="module" nonce="e2e">
           (${browserFlow.toString()})().then(()=>'OK',e=>String(e)+' '+e.stack).then(body=>fetch('/result',{method:'POST',body}))
         </script></body>`))
     }
     if(req.url==='/simulacion'){
         const end=res.end.bind(res)
-        res.end=body=>end(body.toString().replace('</body>',`<script type="module">
+        const set=res.setHeader.bind(res)
+        res.setHeader=(k,v)=>set(k,k.toLowerCase()==='content-security-policy'?v.replace("script-src 'self'","script-src 'self' 'nonce-e2e'"):v)
+        res.end=body=>end(body.toString().replace('</body>',`<script type="module" nonce="e2e">
           ;(async()=>{
             const channel=new BroadcastChannel('traza-test')
             try{
@@ -146,7 +220,7 @@ server.prependListener('request',(req,res)=>{
               if(window.opener||S.sessionKey||!S.a?.sim||S.a.log.length!==49)throw Error('Simulación incompleta '+document.querySelector('#msg').textContent+' '+S.a?.log.length)
               const blocked=await fetch('/api/status').then(()=>false,()=>true)
               if(!blocked)throw Error('La política de aislamiento no se aplicó')
-              channel.postMessage('OK')
+              channel.postMessage('OK');window.close()
             }catch(err){channel.postMessage(String(err))}
           })()
         </script></body>`))
@@ -157,7 +231,7 @@ server.prependListener('request',(req,res)=>{
         req.on('end',()=>{console.log(result);finish(result==='OK')})
     }
 })
-const timeout=setTimeout(()=>finish(false),65000)
+const timeout=setTimeout(()=>finish(false),120000)
 function finish(ok){
     clearTimeout(timeout)
     process.exitCode=ok?0:1

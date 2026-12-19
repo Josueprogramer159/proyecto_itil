@@ -35,7 +35,9 @@ module.exports={createServer}
 async function start(){
   process.umask(0o077)
   const development=process.argv.includes('--dev')
-  const port=development?8786:8787
+  const docker=!development&&process.env.TRAZA_DOCKER==='1'
+  const port=docker?Number(process.env.PORT):development?8786:8787
+  if(!Number.isInteger(port)||port<1||port>65535)throw Error('Puerto inválido')
   const dir=path.join(__dirname,'data',development?'development':'')
   fs.mkdirSync(dir,{recursive:true,mode:0o700})
   let lan
@@ -59,7 +61,7 @@ async function start(){
     throw error
   }
   const app=createServer(mysqlPool,lan,development)
-  app.listen(port,'127.0.0.1',()=>{
+  app.listen(port,docker?'0.0.0.0':'127.0.0.1',()=>{
     console.log((development?'Traza · desarrollo':'Traza')+' en http://127.0.0.1:'+port)
     if(!app.lan)return
     app.lan.on('error',error=>console.error('LAN no disponible. '+error.message))

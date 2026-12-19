@@ -4,10 +4,10 @@ import { upgradeDemo } from './backups.js'
 
 export const $ = s => document.querySelector(s)
 export const e = v => String(v ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';')
-export const names = ['Resumen', 'Plan de auditoría', 'Controles ITIL', 'Laboratorio', 'Evidencias', 'Hallazgos', 'Informe', 'Bitácora', 'Respaldos']
+export const names = ['Resumen', 'Plan de auditoría', 'Prácticas ITIL', 'Laboratorio', 'Evidencias', 'Hallazgos', 'Informe', 'Bitácora', 'Respaldos']
 export const paths = ['M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z', 'M5 4h14v18H5z M9 2h6v5H9z M8 12h8M8 16h6', 'M3 12l6 6L21 5', 'M3 4h18v13H3z M7 21h10M12 17v4', 'M2 6h8l2 3h10v12H2z', 'M12 2L2 21H22z M12 9v5M12 17v1', 'M5 2h10l5 5v15H5z M9 12h7M9 16h7', 'M3 12a9 9 0 1 0 3-7L3 8M3 2v6h6M12 7v6l4 2', 'M12 2v13m-5-5 5 5 5-5M3 15v6h18v-6']
 
-export const btn = (label, action, cls = '') => `<button class="${cls}" onclick="${action}">${label}</button>`
+export const btn = (label, action, cls = '') => `<button class="${cls}" data-call="${action}">${label}</button>`
 export const go = (p, label, cls) => btn(label, 'view(' + p + ')', cls)
 export const tag = (v, c = '') => `<span class="tag ${c}">${e(v)}</span>`
 export const line = (x, y) => `<div class="row line"><div>${x}</div><div>${y}</div></div>`

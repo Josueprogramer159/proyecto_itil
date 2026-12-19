@@ -42,13 +42,13 @@ function copyAudit() { return structuredClone(S.a) }
 import { empty as emptyDoc } from '../domain.js'
 function emptyPlan(v) { return emptyDoc(v) }
 
-export function test(i) {
-  let t = S.a.tests[i] || {}, lab = i >= 6
-  modal(e(targets[i]), '<p class="full">' + (lab ? 'Registra la prueba ejecutada en el equipo autorizado.' : controlsText(i)) +
-    '</p>' + fieldInput('sample', lab ? 'Equipo y prueba' : 'Muestra y referencias', t.sample) + fieldInput('criterion', 'Criterio de evaluación', t.criterion, 'text', 5, 180) +
-    (lab ? area('cmd', 'Comando utilizado', t.cmd, 500) : '') + area('result', 'Resultado observado', t.result) +
+export function test(i,suggestion='',exclude=false) {
+  let t = S.a.tests[i] || {}, lab = i >= 6 && i<18
+  modal(e(targets[i]), '<p class="full">' + (lab ? 'Registra la prueba ejecutada en el equipo autorizado.' : e(suggestion||controlsText(i)||targets[i])) +
+    '</p>' + fieldInput('sample', lab ? 'Equipo y prueba' : 'Muestra y referencias', t.sample) + fieldInput('criterion', 'Criterio de evaluación', t.criterion||suggestion, 'text', 5, 180) +
+    (i>=6 ? area('cmd', lab?'Comando utilizado':'Procedimiento de verificación', t.cmd, 500) : '') + area('result', 'Resultado observado', t.result) +
     (i === 3 ? fieldInput('total', 'Tickets evaluables', t.total, 'number', 1, 1000000) + fieldInput('met', 'Dentro del SLA', t.met, 'number', 0, 1000000) : '') +
-    fieldInput('state', 'Dictamen', t.state, statuses) + area('reason', 'Conclusión o justificación de exclusión', t.reason), v => {
+    fieldInput('state', 'Dictamen', exclude?'No aplica':t.state, exclude?['No aplica']:statuses) + area('reason', 'Conclusión o justificación de exclusión', t.reason), v => {
     if (i === 3 && +v.met > +v.total)
       throw Error('Los tickets dentro del SLA superan el total.')
     let d = structuredClone(S.a)

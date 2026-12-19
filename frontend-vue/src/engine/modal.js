@@ -107,7 +107,7 @@ export function enhanceAuth(box = document.getElementById('fields')) {
       if (v.length >= 12) score++
       if (/[a-z]/.test(v) && /[A-Z]/.test(v)) score++
       if (/\d/.test(v)) score++
-      if (/[^\w\s]/.test(v) || v.length >= 20) score++
+      if (/[^\w\s]/.test(v) || v.length >= 8) score++
       meter.className = 'meter t' + score
       for (const bar of meter.children) bar.classList.toggle('on', [...meter.children].indexOf(bar) < score)
       strength.textContent = v ? (labels[score] + ' · longitud ' + v.length + ' de 12 a 128') : 'La contraseña necesita al menos 12 caracteres.'

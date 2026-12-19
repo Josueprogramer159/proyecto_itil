@@ -58,7 +58,9 @@ export function queueSync() {
       S.team = users
       S.all = docs
       S.a = S.all.find(d => d.id === old) || S.all[0]
-      if (S.a) { rerender(); window.scrollTo(0, offset); notice('Datos actualizados desde otra sesión') }
+      rerender()
+      window.scrollTo(0, offset)
+      notice('Datos actualizados desde otra sesión')
     } catch { setTimeout(queueSync, 3000) }
   }
   setTimeout(sync, 100)
@@ -168,7 +170,7 @@ export function openSource(n, j) {
 }
 
 export function taskButton(t, text = t.title) {
-  return '<button type="button" class="taskLink" data-task="' + t.id + '" onclick="inspectTask(\'' + t.id + '\')">' + e(text) + '</button>'
+  return '<button type="button" class="taskLink" data-task="' + t.id + '" data-call="inspectTask(\'' + t.id + '\')">' + e(text) + '</button>'
 }
 
 function addMonths(date, n) {
@@ -216,7 +218,7 @@ function gantt(rows) {
     rows.map(t => {
       const length = pos(shiftDay(t.end, 1)) - pos(t.start)
       return '<div>' + taskButton(t, t.id + ' · ' + t.title) + '<p>' + e(teamName(t.owner)) + ' · ' + pretty(t.end) + '</p></div><div class="track">' +
-        (length > 0 ? '<button title="' + e(t.title) + ' · ' + pretty(t.start) + ' — ' + pretty(t.end) + '" onclick="inspectTask(\'' + t.id + '\')" class="band ' + taskClass(t) + '" style="left:' + pos(t.start) + '%;width:' + length + '%"><i style="width:' + t.pct + '%"></i></button>' :
+        (length > 0 ? '<button title="' + e(t.title) + ' · ' + pretty(t.start) + ' — ' + pretty(t.end) + '" data-call="inspectTask(\'' + t.id + '\')" class="band ' + taskClass(t) + '" style="left:' + pos(t.start) + '%;width:' + length + '%"><i style="width:' + t.pct + '%"></i></button>' :
           btn(t.end < start ? '← Anterior' : 'Posterior →', "jumpFocus('" + t.start + "')")) + guide + '</div><div><b>' + t.pct + '%</b><br>' + tag(t.blocked ? 'Bloqueada' : t.state, t.left < 0 && t.pct < 100 ? 'bad' : '') + '</div>'
     }).join('') + '</div></div>'
 }
@@ -233,7 +235,7 @@ export function timeline() {
     '<div class="metrics">' + metrics.map(([k, v, l]) => '<div class="card">' + k + '<b class="big">' + v + '</b><p>' + l + '</p></div>').join('') + '</div>' +
     pending.map(t => line('Cambio pendiente · ' + e(t.title), taskButton(t, 'Revisar ' + t.id))).join('') +
     '<div class="card">' + (S.timelineTab === 'Lista' ? '' : '<div class="row">' + btn('←', 'moveFocus(-1)') + btn('Hoy', 'moveFocus(0)') +
-      '<input aria-label="Fecha visible" type="date" value="' + S.focusDate + '" min="1000-01-01" max="9998-01-01" onchange="setFocusDate(this)">' + btn('→', 'moveFocus(1)') +
+      '<input aria-label="Fecha visible" type="date" value="' + S.focusDate + '" min="1000-01-01" max="9998-01-01" data-change="date">' + btn('→', 'moveFocus(1)') +
       (S.timelineTab === 'Gantt' ? ['Día', 'Semana', 'Mes'].map(x => btn(x, "setZoom('" + x + "')", S.zoom === x ? 'primary' : '')).join('') : '') + '</div>') +
     '<p class="legend">● Completada　<span>● En proceso</span>　<span>● Por vencer</span>　<span>● Vencida</span>　<span>● Pendiente</span></p>' +
     (!rows.length ? '<p>No tienes actividades asignadas en este expediente.</p>' : S.timelineTab === 'Calendario' ? calendarGrid(rows) : S.timelineTab === 'Gantt' ? gantt(rows) :

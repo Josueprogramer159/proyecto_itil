@@ -1,0 +1,103 @@
+services:
+  # Base de datos MySQL
+  mysql:
+    image: mariadb:11.2
+    container_name: traza-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Define MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: auditoria_itil
+      MYSQL_USER: ${MYSQL_USER:-traza}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Define MYSQL_PASSWORD}
+      TZ: America/Guayaquil
+    volumes:
+      - mysql_data:/var/lib/mysql
+    networks:
+      - traza-network
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Redis para caché de sesiones (opcional - mejora futura)
+  redis:
+    image: redis:7-alpine
+    container_name: traza-redis
+    restart: unless-stopped
+    environment:
+      REDISCLI_AUTH: ${REDIS_PASSWORD:?Define REDIS_PASSWORD}
+    command: ["sh", "-c", 'exec redis-server --appendonly yes --requirepass "$$REDISCLI_AUTH"']
+    volumes:
+      - redis_data:/data
+    networks:
+      - traza-network
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli ping | grep -qx PONG"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Aplicación Traza ITIL
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: traza-app
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      MYSQL_HOST: mysql
+      MYSQL_PORT: 3306
+      MYSQL_DATABASE: auditoria_itil
+      MYSQL_USER: ${MYSQL_USER:-traza}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Define MYSQL_PASSWORD}
+      TRAZA_LOCAL_ONLY: "1"
+      TRAZA_DOCKER: "1"
+      PORT: "${TRAZA_DOCKER_PORT:-8790}"
+    volumes:
+      - app_data:/app/backend/data
+    ports:
+      - "127.0.0.1:${TRAZA_DOCKER_PORT:-8790}:${TRAZA_DOCKER_PORT:-8790}"
+    networks:
+      - traza-network
+
+  # Nginx como reverse proxy (opcional - para producción)
+  nginx:
+    profiles: ["proxy"]
+    image: nginx:alpine
+    container_name: traza-nginx
+    restart: unless-stopped
+    depends_on:
+      - app
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/ssl:/etc/nginx/ssl:ro
+      - nginx_logs:/var/log/nginx
+    networks:
+      - traza-network
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+volumes:
+  mysql_data:
+    driver: local
+  redis_data:
+    driver: local
+  app_data:
+    driver: local
+  nginx_logs:
+    driver: local
+
+networks:
+  traza-network:
+    driver: bridge

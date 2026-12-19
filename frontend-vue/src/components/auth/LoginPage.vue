@@ -26,7 +26,7 @@ const score = computed(() => {
   if (v.length >= 12) s++
   if (/[a-z]/.test(v) && /[A-Z]/.test(v)) s++
   if (/\d/.test(v)) s++
-  if (/[^\w\s]/.test(v) || v.length >= 20) s++
+  if (/[^\w\s]/.test(v) || v.length >= 8) s++
   return s
 })
 const strength = computed(() => {
@@ -178,7 +178,7 @@ async function submit() {
 
       <!-- Pie -->
       <p class="auth-foot">
-        Sesión de 8 horas · bitácora por cuenta ·
+        Sesión temporal · bitácora por cuenta ·
         {{ setup ? 'sin contraseña predeterminada' : 'acceso local' }}
         <template v-if="!setup">
           · <a href="/simulacion" target="_blank" rel="noopener noreferrer">modo de formación ↗</a>

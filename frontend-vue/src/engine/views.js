@@ -10,8 +10,8 @@ import { gaps } from './validation.js'
 import { risk } from '../domain.js'
 
 function home() {
-  let { done, valid, ok, pct } = stats(), open = S.a.finds.filter(h => h.state !== 'Verificado'), lab = Object.keys(S.a.tests).length - done
-  return scheduleSummary() + progressPanel() + '<div class="metrics">' + [['Cobertura ITIL', stats().coverage + '%', done +
+  let { done, valid, ok, pct } = stats(), open = S.a.finds.filter(h => h.state !== 'Verificado'), lab = Object.keys(S.a.tests).filter(i=>i>=6&&i<18).length
+  return scheduleSummary() + progressPanel() + '<div class="metrics">' + [['Cobertura inicial', stats().coverage + '%', done +
     ' de 6 evaluados'], ['Laboratorio', academic(S.a) ? lab + ' / 12' : lab, academic(S.a) ? 'Pruebas registradas' : 'Pruebas opcionales'], ['Evidencias', S.a.files.length, 'Archivos con SHA-256'], ['Hallazgos pendientes', open.length, open.filter(h => risk(h) >= 10).length +
     ' de riesgo alto o crítico']].map(([k, v, l]) => '<div class="card"><span class="muted">' + k + '</span><b class="big">' +
     v + '</b>' + tag(l, k === 'Hallazgos' && open.length ? 'warn' : '') + '</div>').join('') + '</div><div class="pair"><div class="card"><div class="row"><h2>Prácticas ITIL</h2>' +

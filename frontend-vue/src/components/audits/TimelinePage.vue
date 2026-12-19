@@ -4,5 +4,5 @@ const html = usePageSection(9)
 </script>
 
 <template>
-  <div v-html="html"></div>
+  <div v-safe="html"></div>
 </template>

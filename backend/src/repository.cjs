@@ -1,6 +1,7 @@
 'use strict'
 const {write,rows,sqlDate,isoDate}=require('./database.cjs')
 const {storeSchedule,loadSchedule}=require('./schedule.cjs')
+const {authorize,visible}=require('./access.cjs')
 const {save}=require('./audits.cjs')
 const {ensure}=require('./domain.cjs')
 
@@ -11,39 +12,70 @@ async function logEvent(db,user,event,version=null){
     hallazgo:item==null?null:item+1,evidencia:evidence,actividad:activity,control_id:control})
 }
 
-async function loadAudit(db,id,lock=false){
-  const [a]=await rows(db,'SELECT * FROM auditorias WHERE id=?'+(lock?' FOR UPDATE':''),id)
+async function loadAudit(db,id,user){
+  await authorize(db,user,id)
+  return reconstruct(db,id)
+}
+const tables={
+  auditorias:'',cronogramas:'',actividades:' ORDER BY LENGTH(codigo),codigo',
+  reprogramaciones:' ORDER BY numero',pruebas:'',hallazgos:' ORDER BY numero',
+  evidencias:' ORDER BY numero',informes:'',
+  eventos:' AND version_registro IS NOT NULL ORDER BY version_registro',
+  antecedentes_importados:' ORDER BY numero',registros_itil:' ORDER BY numero'
+}
+async function batch(db,ids){
+  if(!ids.length)return []
+  const groups=new Map(ids.map(id=>[id,{}]))
+  for(const [table,suffix] of Object.entries(tables)){
+    const key=table==='auditorias'?'id':'auditoria_id'
+    const sql='SELECT * FROM '+table+' WHERE '+key+' IN ('+ids.map(()=>'?').join(',')+')'+suffix
+    for(const group of groups.values())group[table]=[]
+    for(const row of await rows(db,sql,...ids))groups.get(row[key])[table].push(row)
+  }
+  return ids.map(id=>assemble(groups.get(id)))
+}
+async function listAudits(db,user){
+  const ids=(await visible(db,user)).map(a=>a.id)
+  const docs=[]
+  for(let i=0;i<ids.length;i+=100)docs.push(...await batch(db,ids.slice(i,i+100)))
+  return docs
+}
+// Uso interno de la migración para contrastar el resultado antes del COMMIT.
+async function reconstruct(db,id){return (await batch(db,[id]))[0]}
+function assemble(data){
+  const [a]=data.auditorias
   ensure(a,'Expediente inexistente.')
   const d={schema:3,id:a.id,closed:!!a.cerrada,demo:false,plan:{
     mode:a.modo,org:a.organizacion,service:a.servicio,auditor:a.auditor,ref:a.autorizacion,
     scope:a.alcance,method:a.muestreo,start:a.periodo_inicio,end:a.periodo_fin
-  },tests:{},finds:[],files:[],report:{},log:[],schedule:await loadSchedule(db,id)}
-  for(const t of await rows(db,'SELECT * FROM pruebas WHERE auditoria_id=?',id)){
+  },tests:{},finds:[],files:[],report:{},log:[],schedule:loadSchedule(data)}
+  for(const t of data.pruebas){
     d.tests[t.control_id]={sample:t.muestra,criterion:t.criterio,result:t.resultado,reason:t.justificacion,state:t.dictamen,
       ...(t.comando?{cmd:t.comando}:{}),...(t.sla_total?{total:t.sla_total,met:t.sla_cumplidos}:{})}
   }
-  for(const h of await rows(db,'SELECT * FROM hallazgos WHERE auditoria_id=? ORDER BY numero',id)){
+  for(const h of data.hallazgos){
     d.finds.push({target:String(h.control_id),owner:h.responsable,condition:h.condicion,criterion:h.criterio,
       cause:h.causa,effect:h.efecto,rec:h.recomendacion,notes:h.plan_verificacion,impact:h.impacto,
       prob:h.probabilidad,due:h.vencimiento,state:h.estado})
   }
-  for(const f of await rows(db,'SELECT * FROM evidencias WHERE auditoria_id=? ORDER BY numero',id)){
+  for(const f of data.evidencias){
     d.files.push({target:String(f.control_id),name:f.archivo,data:f.contenido.toString('base64'),
       sum:f.sha256.toString('hex'),source:f.fuente,desc:f.descripcion,date:f.fecha,
       ...(f.hallazgo_corregido?{correction:f.hallazgo_corregido-1}:{})})
   }
-  const [r]=await rows(db,'SELECT * FROM informes WHERE auditoria_id=?',id)
+  const [r]=data.informes
   if(r)d.report={conclusion:r.conclusion,...(r.integrante?{partner:r.integrante,diff1:r.comparacion_1,
     diff2:r.comparacion_2,diff3:r.comparacion_3,bridge:r.conexion_profesional}:{})}
-  for(const e of await rows(db,'SELECT * FROM eventos WHERE auditoria_id=? AND version_registro IS NOT NULL ORDER BY version_registro',id)){
+  for(const e of data.eventos){
     ensure(e.version_registro===d.log.length+1,'Secuencia de bitácora inválida.')
     if(e.operacion==='import')d.history=[]
     d.log.push({time:isoDate(e.fecha),user:e.nombre_actor+' (@'+e.actor+')',action:e.accion+' · '+e.rol})
   }
   ensure(a.version_registro===d.log.length,'Versión del expediente inconsistente.')
-  for(const h of await rows(db,'SELECT * FROM antecedentes_importados WHERE auditoria_id=? ORDER BY numero',id)){
+  for(const h of data.antecedentes_importados){
     (d.history??=[]).push({time:isoDate(h.fecha),user:h.autor_declarado,action:h.accion})
   }
+  require('./records.cjs').loadRecords(data,d)
   return d
 }
 
@@ -86,16 +118,30 @@ async function storeAudit(db,d,event,previous=null,authors={}){
     integrante:r.partner,comparacion_1:r.diff1,comparacion_2:r.diff2,comparacion_3:r.diff3,
     conexion_profesional:r.bridge},['auditoria_id'])
   await storeSchedule(db,d)
+  await require('./records.cjs').storeRecords(db,d,previous?.records?.length||0)
 }
 
 async function changeAudit(db,user,input){
   const fresh=['create','import'].includes(input.op)
   if(!fresh)ensure(typeof input.id==='string')
-  const before=fresh?null:await loadAudit(db,input.id,true)
+  const before=fresh?null:await loadAudit(db,input.id,user)
   const members=await rows(db,'SELECT login,rol AS role FROM usuarios WHERE activo=1')
   const authors=fresh?[]:await rows(db,"SELECT actor,hallazgo FROM eventos WHERE auditoria_id=? AND operacion IN ('finding','import')",input.id)
   const policy={member:login=>members.find(u=>u.login===login),
     participated:(login,j)=>authors.some(a=>a.actor===login&&(a.hallazgo===null||a.hallazgo===j+1))}
+  if(input.op==='record'){
+    ensure(!before.closed&&input.version===before.log.length,'Expediente cerrado o desactualizado.')
+    policy.entries=await require('./records.cjs').buildEntries(db,user,before,input.value)
+  }
+  if(input.op==='test'){
+    ensure(Number.isInteger(input.index))
+    const [practice]=await rows(db,`SELECT p.activa,c.revision FROM practicas p JOIN criterios c ON c.practica=p.id
+      WHERE p.id=? ORDER BY revision DESC LIMIT 1`,input.index)
+    const inScope=input.index<6||before.tests[input.index]||before.files.some(f=>Number(f.target)===input.index)
+    ensure(!practice||practice.activa||(inScope&&input.value?.state==='No aplica'),
+      'Práctica inactiva. Solo se admite una exclusión justificada dentro del alcance.')
+    policy.revision=practice?.revision
+  }
   const {d,event}=save(policy,before,user,input)
   d.plan.mode??='Académico'
   if(input.op==='import'){
@@ -110,4 +156,4 @@ async function changeAudit(db,user,input){
   await logEvent(db,user,event,d.log.length)
   return d
 }
-module.exports={loadAudit,storeAudit,changeAudit,logEvent}
+module.exports={listAudits,reconstruct,loadAudit,storeAudit,changeAudit,logEvent}

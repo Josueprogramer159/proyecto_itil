@@ -10,7 +10,7 @@
     "db:schema": "node sql/install.cjs",
     "start": "node server.cjs",
     "dev": "node --watch server.cjs --dev",
-    "test": "node test/schedule.cjs && node test/auth.cjs",
+    "test": "node test/schedule.cjs && node test/practices.cjs && node test/analytics.mjs && node test/auth.cjs",
     "test:lan": "node test/lan.cjs",
     "test:browser": "node test/auth-browser.cjs"
   },

@@ -22,7 +22,7 @@ async function backupKey(password, salt) {
 export async function seal(d, password) {
   ensure(password.trim().length >= 12, 'Usa al menos 12 caracteres.')
   await verifyAudit(d)
-  let data = encoder.encode(JSON.stringify({ version: 3, audit: d }))
+  let data = encoder.encode(JSON.stringify({ version: d.records?4:3, audit: d }))
   ensure(data.length + 51 <= maxBackup, 'El respaldo supera 160 MiB.')
   let salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12))
   let encrypted = await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: magic }, await backupKey(password, salt), data)
@@ -49,7 +49,7 @@ export async function readBackup(file, password) {
     throw Error('Respaldo ilegible.')
   }
   shape(obj, 'version audit', 'Respaldo')
-  ensure((password === undefined ? obj.version === 1 : [2, 3].includes(obj.version)) && record(obj.audit) && obj.audit.log?.length, 'Respaldo incompatible.')
+  ensure((password === undefined ? obj.version === 1 : [2, 3, 4].includes(obj.version)) && record(obj.audit) && obj.audit.log?.length, 'Respaldo incompatible.')
   let d = obj.audit
   if (obj.version === 1) {
     ensure(record(d.plan) && !('mode' in d.plan), 'Modo incompatible con la versión 1.')

@@ -18,5 +18,5 @@ watch(html, attach)
 </script>
 
 <template>
-  <div ref="holder" v-html="html"></div>
+  <div ref="holder" v-safe="html"></div>
 </template>

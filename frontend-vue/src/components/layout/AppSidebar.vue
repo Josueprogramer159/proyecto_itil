@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { names, paths } from '../../engine/model.js'
-import { pagePaths } from '../../router.js'
+import { pagePaths, modules } from '../../router.js'
 
 const props = defineProps({ simulation: { type: Boolean, default: false } })
 const route = useRoute()
@@ -36,5 +36,9 @@ function active(path) { return route.path === path }
     <template v-for="extra in item.extra" :key="extra.path">
       <button :class="active(extra.path) ? 'active' : ''" @click="router.push(extra.path)">{{ extra.label }}</button>
     </template>
+  </template>
+  <template v-if="!simulation">
+    <small>Análisis ITIL 4</small>
+    <button v-for="[path,title] in modules" :key="path" :class="{active:active(path)}" @click="router.push(path)">{{title}}</button>
   </template>
 </template>

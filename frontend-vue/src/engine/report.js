@@ -78,7 +78,7 @@ function viewPage(n) {
 }
 
 export function report() {
-  let labRows = targets.slice(6).map((s, j) => ({ s, i: j + 6 })).filter(({ i }) => academic(S.a) || S.a.tests[i] || files(i).length)
+  let labRows = targets.slice(6,18).map((s, j) => ({ s, i: j + 6 })).filter(({ i }) => academic(S.a) || S.a.tests[i] || files(i).length)
   let r = S.a.report, p = S.a.plan, g = gaps(),
     sheet = (n, title, s) => '<article class="card sheet"><small>TRAZA / ' +
       n + ' · ' + (S.a.demo || S.a.sim ? 'SIMULACIÓN' : S.a.closed ? 'CERRADO' : 'BORRADOR') + ' · ' + (p.mode || modes[0]) +
@@ -89,13 +89,13 @@ export function report() {
   const signatures = signatureSection(S.a)
   return '<div class="noprint card"><p>' + (academic(S.a) ? 'Formato de laboratorio UTC. Revisa la paginación de las firmas y los anexos antes de imprimir.' : 'Informe profesional. Revisa la vista de impresión antes de entregar.') +
     '</p><div class="row">' + (S.a.closed || !canEdit() ? '' : btn('Redactar análisis', 'conclusion()') + (!g.length ? btn('Cerrar expediente', 'closeAudit()') : '')) +
-    '<label><input type="checkbox" ' + (S.includeAgenda ? 'checked' : '') + ' onchange="toggleAgenda(this.checked)"> Adjuntar cronograma</label>' + btn('Imprimir / Guardar PDF', 'printReport()', 'primary') + '</div>' + (g.length ? '<details><summary>' +
+    '<label><input type="checkbox" ' + (S.includeAgenda ? 'checked' : '') + ' data-change="agenda"> Adjuntar cronograma</label>' + btn('Imprimir / Guardar PDF', 'printReport()', 'primary') + '</div>' + (g.length ? '<details><summary>' +
     g.length + ' pendientes de cierre</summary>' + g.map(s => '<p>' + e(s) + '</p>').join('') + '</details>' : '') +
     '</div>' +
-    sheet(1, 'Auditoría ITIL · ' + e(p.service), '<p>Avance de campo ' + fieldWork(S.a).percent + '% · Cobertura ITIL ' +
+    sheet(1, 'Auditoría ITIL · ' + e(p.service), '<p>Avance de campo ' + fieldWork(S.a).percent + '% · Cobertura inicial ' +
       stats().coverage + '% · Cumplimiento observado ' + (stats().pct === null ? '—' : stats().pct + '%') +
       '</p><p>' + e(p.auditor) + (academic(S.a) ? ' / ' + e(r.partner) : '') + ' · ' + e(p.start) + ' — ' + e(p.end) +
-      ' · ' + e(p.ref) + '</p><p>' + e(p.scope) + ' ' + e(p.method) + '</p>' + table(['Práctica', 'Muestra y criterio', 'Resultado', 'Dictamen'], controls.map(([s], i) => {
+      ' · ' + e(p.ref) + '</p><p>' + e(p.scope) + ' ' + e(p.method) + '</p>' + table(['Práctica', 'Muestra y criterio', 'Resultado', 'Dictamen'], targets.flatMap((s,i)=>i<6||i>=18&&S.a.tests[i]?[{s,i}]:[]).map(({s,i}) => {
         let t = S.a.tests[i] || {}
         return [s, e(t.sample) + ' ' + e(t.criterion), e(t.result) + (i === 3 && t.total ? ' · SLA ' +
           e(t.met) + '/' + e(t.total) : ''), e(t.state || 'Pendiente') + ' ' + e(t.reason)]

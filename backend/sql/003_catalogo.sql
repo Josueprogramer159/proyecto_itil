@@ -1,0 +1,32 @@
+CREATE TABLE IF NOT EXISTS dimensiones (id TINYINT PRIMARY KEY,nombre VARCHAR(100) NOT NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
+CREATE TABLE IF NOT EXISTS svc (id TINYINT PRIMARY KEY,nombre VARCHAR(100) NOT NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
+CREATE TABLE IF NOT EXISTS principios (id TINYINT PRIMARY KEY,nombre VARCHAR(100) NOT NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
+CREATE TABLE IF NOT EXISTS practicas (
+ id TINYINT UNSIGNED PRIMARY KEY, codigo CHAR(4) NOT NULL UNIQUE, categoria ENUM('GG','GS','GT') NOT NULL,
+ nombre VARCHAR(120) NOT NULL, descripcion VARCHAR(400) NOT NULL, proposito VARCHAR(300) NOT NULL,
+ activa BOOLEAN NOT NULL DEFAULT TRUE, criticidad TINYINT NOT NULL DEFAULT 3 CHECK(criticidad BETWEEN 1 AND 5),
+ principal TINYINT NOT NULL, FOREIGN KEY(principal) REFERENCES dimensiones(id), FOREIGN KEY(id) REFERENCES controles(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
+CREATE TABLE IF NOT EXISTS criterios (
+ practica TINYINT UNSIGNED NOT NULL, revision INT UNSIGNED NOT NULL, criterio VARCHAR(180) NOT NULL,
+ peso INT NOT NULL CHECK(peso BETWEEN 1 AND 100), evidencia VARCHAR(255) NOT NULL,
+ autor VARCHAR(24), fecha TIMESTAMP DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY(practica,revision),
+ FOREIGN KEY(practica) REFERENCES practicas(id), FOREIGN KEY(autor) REFERENCES usuarios(login)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
+CREATE TABLE IF NOT EXISTS practica_dimensiones (
+ practica TINYINT UNSIGNED NOT NULL, referencia TINYINT NOT NULL, PRIMARY KEY(practica,referencia),
+ FOREIGN KEY(practica) REFERENCES practicas(id), FOREIGN KEY(referencia) REFERENCES dimensiones(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
+CREATE TABLE IF NOT EXISTS practica_svc (
+ practica TINYINT UNSIGNED NOT NULL, referencia TINYINT NOT NULL, PRIMARY KEY(practica,referencia),
+ FOREIGN KEY(practica) REFERENCES practicas(id), FOREIGN KEY(referencia) REFERENCES svc(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
+CREATE TABLE IF NOT EXISTS practica_principios (
+ practica TINYINT UNSIGNED NOT NULL, referencia TINYINT NOT NULL, PRIMARY KEY(practica,referencia),
+ FOREIGN KEY(practica) REFERENCES practicas(id), FOREIGN KEY(referencia) REFERENCES principios(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
+CREATE TABLE IF NOT EXISTS criterio_dimensiones (
+ practica TINYINT UNSIGNED NOT NULL, revision INT UNSIGNED NOT NULL, dimension_id TINYINT NOT NULL,
+ PRIMARY KEY(practica,revision,dimension_id), FOREIGN KEY(practica,revision) REFERENCES criterios(practica,revision),
+ FOREIGN KEY(dimension_id) REFERENCES dimensiones(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;

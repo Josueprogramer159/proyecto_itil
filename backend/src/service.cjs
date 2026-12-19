@@ -1,7 +1,8 @@
 'use strict'
 const {randomBytes,scryptSync,timingSafeEqual}=require('node:crypto')
 const {person,ensure}=require('./domain.cjs')
-const {changeAudit,logEvent,loadAudit}=require('./repository.cjs')
+const {changeAudit,logEvent,listAudits}=require('./repository.cjs')
+const {authorize,membership,deny,reason}=require('./access.cjs')
 const roles=['Administrador','Auditor','Revisor','Lector']
 const token=()=>randomBytes(32).toString('hex')
 const derive=(password,salt)=>scryptSync(password,salt,64,{N:65536,r:8,p:2,maxmem:96*1024*1024})
@@ -13,6 +14,8 @@ function passwordData(password){
 const {rows,transaction,isoDate}=require('./database.cjs')
 
 function createService(pool){
+  const minutes=Number(process.env.TRAZA_SESSION_MINUTES||480)
+  ensure(Number.isInteger(minutes)&&minutes>=5&&minutes<=1440,'Duración de sesión inválida.')
   let network=null
   const sessions=new Map(), failures=new Map()
   const streams=new Map()
@@ -61,7 +64,7 @@ function createService(pool){
       }
       failures.delete(v.login)
       const sid=token()
-      after.push(()=>sessions.set(sid,{login:u.login,expires:now+8*3600000}))
+      after.push(()=>sessions.set(sid,{login:u.login,expires:now+minutes*60000}))
       await log(db,u,'Inicio de sesión')
       return {token:sid,user:publicUser(u)}
     }
@@ -72,9 +75,20 @@ function createService(pool){
       throw Object.assign(Error('Inicia sesión de nuevo.'),{status:401})
     }
     const login=user.login
+    if(endpoint==='permissions')return require('./access.cjs').permissions(db,user,v,logEvent)
+    if(endpoint==='mappings')return require('./standards.cjs').mappings(db,user,v)
+    if(endpoint==='catalog')return require('./catalog.cjs').catalog(db)
+    if(endpoint==='configure'){
+      if(user.role!=='Administrador')deny(user,v.id)
+      return require('./catalog.cjs').configure(db,user,v)
+    }
+    if(endpoint==='membership')return membership(db,user,v,logEvent)
     if(!['ping','logout'].includes(endpoint)){
       const permission=endpoint==='save'?v.op:endpoint
-      ensure(typeof permission==='string'&&(await rows(db,'SELECT 1 FROM roles_permisos WHERE rol=? AND permiso=?',user.role,permission)).length,'No tienes permiso para esta operación.')
+      if(typeof permission!=='string'||!(await rows(db,`SELECT 1 FROM roles_permisos rp
+        LEFT JOIN restricciones_rol x ON x.rol=rp.rol AND x.permiso=rp.permiso
+        WHERE rp.rol=? AND rp.permiso=? AND COALESCE(x.habilitado,1)=1`,user.role,permission)).length)
+        deny(user,v.id)
     }
     switch(endpoint){
       case 'logout': after.push(()=>sessions.delete(key));await log(db,user,'Cierre de sesión');return {}
@@ -82,8 +96,7 @@ function createService(pool){
       case 'team':return rows(db,'SELECT login,nombre AS name,rol AS role FROM usuarios WHERE activo=1 ORDER BY nombre')
       case 'access': {
         ensure(typeof v.id==='string')
-        const [row]=await rows(db,'SELECT id FROM auditorias WHERE id=?',v.id)
-        ensure(row,'No existe el expediente.')
+        await authorize(db,user,v.id)
         const labels=new Map([['schedule','Exportación de cronograma'],['backup','Respaldo cifrado'],['print','Impresión del informe'],['manifest','Manifiesto SHA-256'],['file','Descarga de evidencia'],['hash','Comprobación de huella']])
         ensure(labels.has(v.kind))
         let label=labels.get(v.kind)
@@ -97,9 +110,7 @@ function createService(pool){
       }
       case 'list': {
         await log(db,user,'Consulta de expedientes · '+user.role)
-        const docs=[]
-        for(const {id} of await rows(db,'SELECT id FROM auditorias ORDER BY actualizada DESC,id')) docs.push(await loadAudit(db,id))
-        return docs
+        return listAudits(db,user)
       }
       case 'save':return changeAudit(db,user,v)
       case 'password':
@@ -117,10 +128,11 @@ function createService(pool){
       await add(db,v,false)
       await log(db,user,'Alta de @'+v.login+' · '+v.role)
     }else if(endpoint==='update'){
-      ensure(typeof v.login==='string'&&v.login!==login&&await lookup(db,v.login)&&roles.includes(v.role)&&[0,1].includes(v.active),'Cuenta o permisos inválidos.')
+      const old=typeof v.login==='string'&&await lookup(db,v.login,true)
+      ensure(v.login!==login&&old&&roles.includes(v.role)&&[0,1].includes(v.active),'Cuenta o permisos inválidos.')
       await rows(db,'UPDATE usuarios SET rol=?,activo=? WHERE login=?',v.role,v.active,v.login)
       after.push(()=>revoke(v.login))
-      await log(db,user,'@'+v.login+' · '+v.role+(v.active?' · Activo':' · Desactivado'))
+      await log(db,user,'@'+v.login+' · '+old.role+'/'+old.active+' → '+v.role+'/'+v.active+' · '+reason(v.reason))
     }else throw Error('Operación desconocida.')
     return {}
   }
@@ -146,14 +158,17 @@ function createService(pool){
     const after=[]
     const result=await transaction(pool,async db=>{
       // El bloqueo precede a la primera lectura consistente de la transacción.
-      if(op==='save' && !['create','import'].includes(input.op)){
+      if((op==='save' && !['create','import'].includes(input.op))||op==='membership'){
         ensure(typeof input.id==='string')
         await rows(db,'SELECT id FROM auditorias WHERE id=? FOR UPDATE',input.id)
       }
       return route(db,op,input,key,remote,after)
+    }).catch(async err=>{
+      if(err.deniedBy)await logEvent(pool,err.deniedBy,{op:'denied',time:new Date().toISOString(),action:'Acceso denegado · '+op+' · '+err.resource})
+      throw err
     })
     for(const apply of after)apply()
-    if(['save','add','update','logout','password'].includes(op))broadcast(key)
+    if(['save','add','update','logout','password'].includes(op)||op==='membership'&&input.login||op==='permissions'&&input.rol)broadcast(key)
     return result
   }
   return {

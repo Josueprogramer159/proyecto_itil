@@ -1,0 +1,10 @@
+.git
+**/.env*
+**/node_modules
+backend/data
+frontend-vue/dist
+**/*.traza
+**/*.pem
+**/*.key
+
+.env

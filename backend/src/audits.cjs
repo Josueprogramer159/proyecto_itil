@@ -8,13 +8,17 @@ function fingerprint(file) {
     createHash('sha256').update(data).digest('hex')===file.sum,'Evidencia dañada.')
   const ext=file.name.split('.').pop().toLowerCase()
   const prefix={png:'89504e470d0a1a0a',jpg:'ffd8ff',jpeg:'ffd8ff',pdf:'255044462d'}[ext]
+  if(ext==='png')ensure(data.length>=45&&data.toString('ascii',12,16)==='IHDR'&&data.toString('ascii',data.length-8,data.length-4)==='IEND','PNG incompleto.')
+  if(['jpg','jpeg'].includes(ext))ensure(data.length>20&&data.readUInt16BE(data.length-2)===0xffd9,'JPEG incompleto.')
+  if(ext==='pdf')ensure(/^%PDF-\d\.\d/.test(data.toString('latin1',0,8))&&/%%EOF\s*$/.test(data.subarray(-1024).toString('latin1')),'PDF incompleto.')
+  if(!prefix)ensure(require('node:buffer').isUtf8(data)&&!/^\s*(?:%PDF-|<html|<script|<svg)/i.test(data.toString('utf8',0,200)),'Texto no válido.')
   ensure(prefix ? data.subarray(0,prefix.length/2).toString('hex')===prefix : !data.includes(0),'Formato de archivo inválido.')
 }
 
 // Solo se aplican al expediente guardado los campos de la operación autorizada.
 function save(policy,document,user,{id,version,op,index,value,execution}) {
   const edit=['Administrador','Auditor'].includes(user.role)
-  const permitted=op==='verify' ? ['Administrador','Revisor'].includes(user.role)
+  const permitted=op==='record'?!!policy.entries:op==='verify' ? ['Administrador','Revisor'].includes(user.role)
     : op==='import' ? user.role==='Administrador' : edit
   ensure(permitted,'No tienes permiso para esta operación.')
   const fresh=['create','import'].includes(op)
@@ -33,6 +37,10 @@ function save(policy,document,user,{id,version,op,index,value,execution}) {
     case 'activity':case 'request':case 'decision':
       action=applyScheduleChange(policy,d,user,op,index,value)
       break
+    case 'record':
+      d.records=[...(d.records||[]),...policy.entries]
+      action='Registro ITIL · '+policy.entries[0].type+' · hasta R'+d.records.length
+      break
     case 'create':
       d.schedule=initialSchedule(d,user.login,execution?.start,execution?.end)
       action='Apertura de auditoría';break
@@ -40,6 +48,16 @@ function save(policy,document,user,{id,version,op,index,value,execution}) {
       validate(value)
       ensure(!value.sim&&!value.demo,'Las copias de práctica solo se abren en Simulación.')
       d=value
+      if(d.records)for(const entry of d.records){
+        const data=structuredClone(entry.data)
+        if(entry.type==='maturity'){
+          ensure(Number.isInteger(data.weight)&&data.weight>0&&data.weight<=100&&Number.isSafeInteger(data.revision)&&typeof data.criterion==='string'&&Array.isArray(data.dimensiones))
+          for(const k of ['revision','criterion','weight','state','dimensiones'])delete data[k]
+        }
+        if(entry.type==='efficacy')delete data.effective
+        require('./records.cjs').validateFields(entry.type,data,d)
+        entry.imported=true
+      }
       d.id=randomUUID()
       d.history=[...(d.history||[]),...d.log]
       d.log=[]
@@ -97,6 +115,10 @@ function save(policy,document,user,{id,version,op,index,value,execution}) {
     action+=' · E'+d.files.length+' · '+targets[file.target]+' · '+file.sum
   }
   const time=new Date().toISOString()
+  if(op==='test'&&policy.revision){
+    const {sample,criterion,result,reason,state}=value
+    ;(d.records??=[]).push({type:'assessment',time,user:user.login,data:{practice:index,revision:policy.revision,sample,criterion,result,reason,state}})
+  }
   d.log.push({time,user:actor,action:action+' · '+user.role})
   if(!d.schedule)d.schedule=initialSchedule(d)
   if(op!=='import')stampSchedule(d,previous)

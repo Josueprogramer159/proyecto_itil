@@ -106,8 +106,8 @@ export function editUser(i) {
   const u = S.directory[i]
   modal(u ? 'Gestionar @' + e(u.login) : 'Crear usuario',
     (u ? field('active', 'Acceso', u.active ? 'Activo' : 'Inactivo', ['Activo', 'Inactivo']) : newCredentials()) +
-    field('role', 'Rol', u?.role || 'Lector', roles), async v => {
-      if (u) await api('update', { login: u.login, active: Number(v.active === 'Activo'), role: v.role })
+    (u ? field('reason','Justificación del cambio','','text',8,240) : '') + field('role', 'Rol', u?.role || 'Lector', roles), async v => {
+      if (u) await api('update', { login: u.login, active: Number(v.active === 'Activo'), role: v.role, reason:v.reason })
       else {
         ensure(v.password === v.confirm, 'Las contraseñas no coinciden.')
         delete v.confirm
@@ -128,7 +128,7 @@ export function adminSection() {
   const users = S.directory, events = S.events
   const connection = S.network ? '<div class="card"><h2>Acceso desde la red local</h2><p>Comparte esta dirección con el equipo.</p><b>' + e(S.network.url) + '</b><p>Huella SHA-256 del certificado de Traza</p><code>' + e(S.network.fingerprint) + '</code></div><br>' : '<p>Acceso disponible solo en el servidor.</p>'
   return connection + '<div class="card"><div class="row"><h1>Usuarios</h1>' + btn('Crear usuario', 'editUser()', 'primary') + '</div>' +
-    '<p>Todos los usuarios activos pueden consultar los expedientes. Auditoría registra y cierra. Revisión verifica correcciones. Administración también gestiona cuentas e importa copias.</p>' +
+    '<p>Solo acceden la administración, el creador y los miembros del equipo asignado. Auditoría registra y cierra. Revisión verifica correcciones. Administración también gestiona cuentas e importa copias.</p>' +
     users.map((u, i) => line(e(eIdentity(u)) + ' ' + tag(u.active ? 'Activo' : 'Inactivo', u.active ? 'ok' : 'warn'),
       u.login === S.account.login ? 'Tu cuenta' : btn('Gestionar', 'editUser(' + i + ')'))).join('') +
     '</div><br><div class="card"><h2>Actividad reciente · últimos 100 eventos</h2>' +

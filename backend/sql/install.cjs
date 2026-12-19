@@ -24,9 +24,9 @@ async function catalogos(db) {
   await cargar('roles_permisos',['rol','permiso'],
     Object.entries(permisos).flatMap(([rol,lista])=>lista.map(codigo=>[rol,codigo])))
   await cargar('controles',['id','nombre','sistema','objetivo'],
-    targets.map((nombre,id)=>[id,nombre,controls[id]?null:nombre.split(' · ').at(-1),controls[id]?.[1]??null]))
+    targets.slice(0,18).map((nombre,id)=>[id,nombre,controls[id]?null:nombre.split(' · ').at(-1),controls[id]?.[1]??null]))
   const [rows] = await db.query('SELECT id,nombre FROM controles ORDER BY id')
-  if (rows.length!==targets.length || rows.some(({id,nombre},i)=>id!==i || targets[i]!==nombre))
+  if (rows.length<18 || rows.some(({id,nombre},i)=>id!==i || targets[i]!==nombre))
     throw Error('El catálogo de controles difiere del dominio. Revisa la migración.')
 }
 
@@ -66,7 +66,9 @@ async function instalar(suffix='') {
         await db.rollback()
         throw error
       }
-      console.log(nombre, tablas.length, 'tablas verificadas')
+      await require('./upgrade.cjs').upgrade(db)
+      const [[summary]]=await db.query('SELECT COUNT(*) AS total FROM information_schema.tables WHERE table_schema=DATABASE()')
+      console.log(nombre, summary.total, 'tablas en la base. Restricciones de las',tablas.length,'tablas originales')
       console.table(resumen)
     } finally {
       db.release()

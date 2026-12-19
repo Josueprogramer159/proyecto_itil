@@ -1,0 +1,454 @@
+{
+  "context": {
+    "title": "Valor del servicio",
+    "fields": {
+      "demand": "Demanda",
+      "opportunity": "Oportunidad",
+      "output": "Salida entregable (producto)",
+      "outcome": "Resultado esperado en el usuario",
+      "value": "Valor esperado",
+      "utility": "Utilidad para el propósito",
+      "warranty": "Garantía de uso",
+      "cost": "Costos y recursos",
+      "risks": "Riesgos de negocio",
+      "client": "Cliente",
+      "user": "Usuario",
+      "sponsor": "Patrocinador",
+      "observed": "Valor observado frente al esperado",
+      "flow": "Flujo de valor"
+    },
+    "links": [
+      "svc"
+    ]
+  },
+  "classify": {
+    "title": "Análisis del hallazgo",
+    "required": [
+      "finding",
+      "flow",
+      "action"
+    ],
+    "fields": {
+      "finding": "Hallazgo",
+      "flow": "Flujo de valor afectado",
+      "action": "Acción correctiva y seguimiento"
+    },
+    "links": [
+      "svc",
+      "dimensiones",
+      "principios"
+    ]
+  },
+  "maturity": {
+    "title": "Evaluar madurez",
+    "required": [
+      "practice",
+      "initial",
+      "target",
+      "reached",
+      "date",
+      "reason",
+      "evidence"
+    ],
+    "fields": {
+      "practice": "Práctica",
+      "initial": "Madurez inicial",
+      "target": "Madurez objetivo",
+      "reached": "Madurez alcanzada",
+      "date": "Fecha de evaluación",
+      "reason": "Justificación verificable",
+      "evidence": "Evidencia"
+    }
+  },
+  "cir": {
+    "title": "Registro de mejora continua",
+    "required": [
+      "title",
+      "description",
+      "vision",
+      "current",
+      "goal",
+      "cause",
+      "action",
+      "owner",
+      "supervisor",
+      "priority",
+      "start",
+      "due",
+      "kpi",
+      "baseline",
+      "objective",
+      "direction",
+      "days"
+    ],
+    "fields": {
+      "title": "Iniciativa",
+      "description": "Descripción",
+      "practice": "Práctica",
+      "finding": "Hallazgo",
+      "process": "Proceso",
+      "vision": "Visión",
+      "current": "Estado actual",
+      "goal": "Estado objetivo",
+      "cause": "Análisis de causa raíz",
+      "action": "Acciones de mejora",
+      "owner": "Responsable",
+      "supervisor": "Supervisor",
+      "priority": "Prioridad",
+      "start": "Inicio",
+      "due": "Compromiso",
+      "kpi": "KPI y unidad",
+      "baseline": "Línea base",
+      "objective": "Meta",
+      "direction": "Sentido del KPI",
+      "days": "Días de observación",
+      "notes": "Observaciones"
+    },
+    "links": [
+      "principios"
+    ]
+  },
+  "implement": {
+    "title": "Registrar implementación",
+    "required": [
+      "parent",
+      "date",
+      "result",
+      "evidence",
+      "notes"
+    ],
+    "fields": {
+      "parent": "Iniciativa",
+      "date": "Fecha de implementación",
+      "result": "Valor alcanzado",
+      "evidence": "Evidencia",
+      "notes": "Acciones realizadas"
+    }
+  },
+  "efficacy": {
+    "title": "Verificar eficacia",
+    "required": [
+      "parent",
+      "date",
+      "result",
+      "recurrence",
+      "notes",
+      "evidence"
+    ],
+    "fields": {
+      "parent": "Iniciativa",
+      "date": "Fecha de verificación",
+      "result": "Medición posterior",
+      "recurrence": "Recurrencia",
+      "notes": "Resultado y fundamento",
+      "evidence": "Evidencia de eficacia"
+    }
+  },
+  "follow": {
+    "title": "Sostener la mejora",
+    "required": [
+      "parent",
+      "date",
+      "notes"
+    ],
+    "fields": {
+      "parent": "Iniciativa",
+      "date": "Fecha de seguimiento",
+      "notes": "Continuidad o nuevas acciones"
+    }
+  },
+  "policy": {
+    "title": "Gobernanza",
+    "required": [
+      "stage",
+      "policy",
+      "decision",
+      "owner",
+      "supervisor",
+      "reason",
+      "date",
+      "due",
+      "evidence"
+    ],
+    "fields": {
+      "stage": "Actividad",
+      "policy": "Política y versión",
+      "decision": "Decisión propuesta",
+      "owner": "Responsable",
+      "supervisor": "Autoridad de aprobación",
+      "reason": "Justificación",
+      "date": "Fecha",
+      "due": "Revisión prevista",
+      "evidence": "Evidencia",
+      "notes": "Seguimiento previsto"
+    }
+  },
+  "approval": {
+    "title": "Resolver política",
+    "required": [
+      "parent",
+      "decisionState",
+      "reason",
+      "date",
+      "evidence"
+    ],
+    "fields": {
+      "parent": "Decisión de gobernanza",
+      "decisionState": "Resolución",
+      "reason": "Justificación",
+      "date": "Fecha",
+      "evidence": "Evidencia"
+    }
+  },
+  "monitor": {
+    "title": "Seguimiento de política",
+    "required": [
+      "parent",
+      "date",
+      "notes",
+      "evidence"
+    ],
+    "fields": {
+      "parent": "Decisión de gobernanza",
+      "date": "Fecha",
+      "notes": "Seguimiento y resultados",
+      "evidence": "Evidencia"
+    }
+  },
+  "change": {
+    "title": "Habilitación del cambio",
+    "control": 2,
+    "fields": {
+      "reference": "Código del cambio",
+      "changeType": "Tipo",
+      "authority": "Autoridad según riesgo",
+      "risk": "Evaluación de riesgo",
+      "approvalRef": "Autorización o modelo preautorizado",
+      "plan": "Plan de implementación",
+      "rollback": "Plan de reversión",
+      "window": "Ventana en calendario",
+      "pir": "Revisión posterior (PIR) o motivo de no aplicación",
+      "date": "Fecha de revisión",
+      "evidence": "Evidencia",
+      "finding": "Hallazgo relacionado"
+    },
+    "required": [
+      "reference",
+      "changeType",
+      "authority",
+      "risk",
+      "approvalRef",
+      "plan",
+      "rollback",
+      "window",
+      "pir",
+      "date",
+      "evidence"
+    ]
+  },
+  "event": {
+    "title": "Evento operativo",
+    "control": 35,
+    "fields": {
+      "reference": "Evento",
+      "source": "Fuente de monitoreo",
+      "signal": "Señal y umbral",
+      "response": "Clasificación y respuesta",
+      "date": "Fecha de revisión",
+      "evidence": "Evidencia",
+      "finding": "Hallazgo relacionado"
+    },
+    "required": [
+      "reference",
+      "source",
+      "signal",
+      "response",
+      "date",
+      "evidence"
+    ]
+  },
+  "incident": {
+    "title": "Incidente",
+    "control": 0,
+    "fields": {
+      "reference": "Ticket",
+      "impact": "Usuarios y servicio afectados",
+      "priority": "Prioridad",
+      "response": "Escalamiento y restauración",
+      "date": "Fecha de revisión",
+      "evidence": "Evidencia",
+      "eventRef": "Evento operativo de origen",
+      "finding": "Hallazgo relacionado"
+    },
+    "required": [
+      "reference",
+      "impact",
+      "priority",
+      "response",
+      "date",
+      "evidence"
+    ]
+  },
+  "problem": {
+    "title": "Problema",
+    "control": 1,
+    "fields": {
+      "reference": "Problema",
+      "incidentRef": "Incidente relacionado",
+      "cause": "Causa raíz y método",
+      "workaround": "Solución temporal o limitación",
+      "knownError": "Registro de error conocido y estado",
+      "date": "Fecha de revisión",
+      "evidence": "Evidencia",
+      "finding": "Hallazgo relacionado"
+    },
+    "required": [
+      "reference",
+      "incidentRef",
+      "cause",
+      "workaround",
+      "knownError",
+      "date",
+      "evidence"
+    ]
+  },
+  "configuration": {
+    "title": "Configuración",
+    "control": 4,
+    "fields": {
+      "reference": "Identificador del CI",
+      "dependencies": "CI relacionados y dependencias",
+      "history": "Historial y versión",
+      "cmdb": "Valor en CMDB",
+      "inventory": "Valor en inventario",
+      "reconciliation": "Diferencias y conciliación",
+      "date": "Fecha de revisión",
+      "evidence": "Evidencia",
+      "finding": "Hallazgo relacionado"
+    },
+    "required": [
+      "reference",
+      "dependencies",
+      "history",
+      "cmdb",
+      "inventory",
+      "reconciliation",
+      "date",
+      "evidence"
+    ]
+  },
+  "continuity": {
+    "title": "Continuidad y restauración",
+    "control": 38,
+    "fields": {
+      "reference": "Prueba de restauración",
+      "bia": "Impacto en el negocio (BIA)",
+      "rto": "RTO en minutos",
+      "rpo": "RPO en minutos",
+      "plan": "Plan de continuidad y versión",
+      "recoveryPlan": "Plan de recuperación",
+      "recovery": "Recuperación real en minutos",
+      "loss": "Pérdida de datos en minutos",
+      "test": "Resultado de restauración",
+      "date": "Fecha de revisión",
+      "evidence": "Evidencia",
+      "finding": "Hallazgo relacionado"
+    },
+    "required": [
+      "reference",
+      "bia",
+      "rto",
+      "rpo",
+      "plan",
+      "recoveryPlan",
+      "recovery",
+      "loss",
+      "test",
+      "date",
+      "evidence"
+    ]
+  },
+  "agreement": {
+    "title": "Acuerdos de servicio",
+    "control": 3,
+    "fields": {
+      "reference": "Acuerdo",
+      "agreementType": "Tipo de compromiso",
+      "parties": "Partes y responsables",
+      "start": "Vigencia desde",
+      "expiry": "Vigencia hasta",
+      "reviewDate": "Siguiente revisión",
+      "compliance": "Cumplimiento observado y exclusiones",
+      "satisfaction": "Satisfacción de usuarios (0–10)",
+      "feedback": "Percepción de los usuarios",
+      "date": "Fecha de revisión",
+      "evidence": "Evidencia",
+      "finding": "Hallazgo relacionado"
+    },
+    "required": [
+      "reference",
+      "agreementType",
+      "parties",
+      "start",
+      "expiry",
+      "reviewDate",
+      "compliance",
+      "satisfaction",
+      "feedback",
+      "date",
+      "evidence"
+    ]
+  },
+  "security": {
+    "title": "Seguridad de la información",
+    "control": 19,
+    "fields": {
+      "reference": "Activo o servicio",
+      "classification": "Clasificación de información",
+      "confidentiality": "Confidencialidad",
+      "integrity": "Integridad",
+      "availability": "Disponibilidad",
+      "access": "Accesos y mínimo privilegio",
+      "reviewDate": "Próxima revisión de accesos",
+      "risk": "Riesgo y tratamiento",
+      "response": "Respuesta ante incidentes",
+      "date": "Fecha de revisión",
+      "evidence": "Evidencia",
+      "finding": "Hallazgo relacionado"
+    },
+    "required": [
+      "reference",
+      "classification",
+      "confidentiality",
+      "integrity",
+      "availability",
+      "access",
+      "reviewDate",
+      "risk",
+      "response",
+      "date",
+      "evidence"
+    ]
+  },
+  "assessment": {
+    "title": "Historial de prueba",
+    "fields": {
+      "practice": "Práctica",
+      "revision": "Revisión",
+      "sample": "Muestra",
+      "criterion": "Criterio",
+      "result": "Resultado",
+      "reason": "Justificación",
+      "state": "Dictamen"
+    },
+    "required": [
+      "practice",
+      "revision",
+      "sample",
+      "criterion",
+      "result",
+      "reason",
+      "state"
+    ]
+  }
+}

@@ -12,6 +12,7 @@ export default defineConfig({
     }
   }],
   server: {
+    fs: { allow: ['.', '../shared'] },
     host: '127.0.0.1',
     strictPort: true,
     proxy: {

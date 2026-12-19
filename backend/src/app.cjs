@@ -9,6 +9,15 @@ const frontend=path.resolve(__dirname,'../../frontend-vue/dist')
 
 function apiRoutes(service){
   const api=express.Router({caseSensitive:true,strict:true})
+  const attempts=new Map()
+  api.use(['/login','/setup'],(req,res,next)=>{
+    const ip=req.socket.remoteAddress, now=Date.now()
+    for(const [k,v] of attempts)if(v.until<=now)attempts.delete(k)
+    const limit=attempts.get(ip)||{count:0,until:now+60000}
+    attempts.set(ip,limit)
+    if(++limit.count>40)return res.status(429).json({error:'Espera un minuto antes de reintentar.'})
+    next()
+  })
   const small=express.json({limit:4096,inflate:false})
   const audit=express.json({limit:maxBackup,inflate:false})
 
@@ -23,7 +32,7 @@ function apiRoutes(service){
     next()
   })
   api.post('/stream',small,(req,res)=>service.subscribe(req.get('authorization'),res))
-  for(const op of ['status','setup','login','logout','password','ping','team','access','list','save','accounts','add','update']){
+  for(const op of ['status','setup','login','logout','password','ping','team','access','list','save','accounts','add','update','membership','catalog','configure','mappings','permissions']){
     api.post('/'+op,op==='save'?audit:small,async(req,res)=>{
       const result=await service.execute(op,req.body,req.get('authorization'),req.secure)
       res.json(result)
@@ -42,7 +51,9 @@ function createApp(service,lan,development=false){
     res.set({'Cache-Control':'no-store','X-Frame-Options':'DENY','X-Content-Type-Options':'nosniff'})
     if(req.secure&&(!allowed||!allowed(req.socket.remoteAddress)))return res.status(403).end()
     const host=(req.secure?lan.address:'127.0.0.1')+':'+req.socket.localPort
-    if(req.get('host')!==host)return res.status(403).end()
+    const requestHost=req.get('host')
+    // Permitir tanto 127.0.0.1 como localhost
+    if(requestHost!==host&&requestHost!==host.replace('127.0.0.1','localhost'))return res.status(403).end()
     res.locals.origin=req.protocol+'://'+host
     next()
   })
@@ -50,7 +61,9 @@ function createApp(service,lan,development=false){
   // Documentos públicos y recursos estáticos de la aplicación Vue.
   app.get(['/','/simulacion'],async(req,res)=>{
     const practice=req.path!=='/'
-    if(practice)res.set('Content-Security-Policy',"connect-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'")
+    res.set('Referrer-Policy','no-referrer')
+    res.set('Permissions-Policy','camera=(), microphone=(), geolocation=()')
+    res.set('Content-Security-Policy',`default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; worker-src 'self'; frame-src 'none'; connect-src ${practice?"'none'":"'self'"}; form-action 'none'; base-uri 'none'; frame-ancestors 'none'`)
     const page=practice?'simulacion/index.html':'index.html'
     res.type('html').end(await readFile(path.join(frontend,page)))
   })
@@ -63,7 +76,10 @@ function createApp(service,lan,development=false){
     if(err.type||err instanceof SyntaxError||err instanceof TypeError){
       return res.status(400).json({error:'Solicitud inválida.'})
     }
-    if(err.code)return res.status(500).json({error:'No se pudo procesar la solicitud.'})
+    if(err.code){
+      console.error('Error de servicio',/^[A-Z0-9_]+$/.test(err.code)?err.code:'INTERNO')
+      return res.status(500).json({error:'No se pudo procesar la solicitud.'})
+    }
     res.status(err.status||400).json({error:err.message})
   })
   return app

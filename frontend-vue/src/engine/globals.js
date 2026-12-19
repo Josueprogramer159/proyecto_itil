@@ -1,4 +1,4 @@
-// Puente con el HTML generado (onclick="...") del motor portado.
+// Acciones de la interfaz heredada, invocadas desde safe.js sin evaluar código.
 import { S, view, goAdmin } from './state.js'
 import { notice } from './model.js'
 import { closeModal } from './modal.js'

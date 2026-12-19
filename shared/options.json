@@ -1,0 +1,35 @@
+{
+  "priority": [
+    "Baja",
+    "Media",
+    "Alta",
+    "Crítica"
+  ],
+  "direction": [
+    "Aumentar",
+    "Reducir"
+  ],
+  "recurrence": [
+    "Sí",
+    "No"
+  ],
+  "stage": [
+    "Evaluar",
+    "Dirigir",
+    "Monitorear"
+  ],
+  "decisionState": [
+    "Aprobada",
+    "Rechazada"
+  ],
+  "changeType": [
+    "Estándar",
+    "Normal",
+    "Emergencia"
+  ],
+  "agreementType": [
+    "SLA",
+    "OLA",
+    "UC"
+  ]
+}

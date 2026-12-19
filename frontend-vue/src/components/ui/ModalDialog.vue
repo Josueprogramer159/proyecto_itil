@@ -11,6 +11,7 @@ const saving = ref(false)
 watch(() => modalState.open, async open => {
   if (!open) return
   await nextTick()
+  form.value.reset()
   window.dlg = dlg.value
   window.form = form.value
   dlg.value.showModal()
@@ -91,7 +92,7 @@ function closed() {
     <form ref="form" @submit.prevent="submit" @beforeinput="beforeinput">
       <h2 v-if="modalState.title && !modalState.html.startsWith('<h2>')">{{ modalState.title }}</h2>
       <p v-if="modalState.note">{{ modalState.note }}</p>
-      <div id="fields" v-html="modalState.html"></div>
+      <div id="fields" v-safe="modalState.html"></div>
       <p id="error" role="alert">{{ modalState.error }}</p>
       <div class="row">
         <button type="button" @click="closeModal()">Cancelar</button>

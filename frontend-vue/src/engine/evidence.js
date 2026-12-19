@@ -28,6 +28,8 @@ export function evidence(i = '', j = null) {
     let f = v.file
     if (!f.size || f.size > 5242880 || !/[.](png|jpe?g|txt|csv|pdf)$/i.test(f.name))
       throw Error('Archivo vacío, demasiado grande o de formato incorrecto.')
+    const mime={png:['image/png'],jpeg:['image/jpeg'],jpg:['image/jpeg'],txt:['text/plain'],pdf:['application/pdf'],csv:['text/csv','text/plain','application/vnd.ms-excel']}
+    ensure(!f.type||mime[f.name.split('.').pop().toLowerCase()].includes(f.type),'El formato declarado no coincide con el archivo.')
     let buf = await f.arrayBuffer(), sum = await hash(buf)
     if (S.a.files.some(x => x.sum === sum && x.target === v.target))
       throw Error('Este archivo ya está asociado a la prueba.')
@@ -65,7 +67,11 @@ export async function access(kind, index) {
 
 export async function downloadProof(i) {
   const file = S.a.files[i]
-  if (await access('file', i)) download(bytes(file), file.name)
+  if (await access('file', i)) {
+    const data=bytes(file)
+    if(await hash(data)!==file.sum)return notice('Descarga cancelada. Huella diferente.')
+    download(data,file.name)
+  }
 }
 
 export async function printReport() {

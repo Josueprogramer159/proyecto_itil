@@ -324,3 +324,17 @@ body:has(#player:not([hidden])) #msg{display:none}
 .simFinish{background:#e3f6f1;border-left:4px solid #087969;padding:14px 18px;margin:0 0 16px;border-radius:6px}
 @media(max-width:600px){#player{padding:9px 12px}#caption{font-size:13px}dialog:has(#player){padding-bottom:190px}}
 @media print{#player,.simFinish{display:none}}
+.work-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));align-items:start;gap:16px;margin:14px 0}
+.work-grid label,.work-grid select,.work-grid input,.work-grid textarea{min-width:0;max-width:100%}
+.work-grid fieldset{border:1px solid #cedce5;border-radius:9px}
+.work-grid fieldset label{display:block;margin:5px 0;font-weight:400}
+.work-grid textarea{min-height:88px}
+.work-grid h2,.work-grid .wide{grid-column:1/-1}
+.drop-area{width:100%;padding:24px;border:2px dashed #087969;background:#edf9f7;margin-bottom:12px}
+.insight{margin:14px 0;overflow-wrap:anywhere}
+.insight progress{width:100%;accent-color:#087969}
+.insight .hot{border-left:5px solid #b94c38}
+.insight .warm{border-left:5px solid #c49415}
+.insight .cool{border-left:5px solid #087969}
+.insight .unknown{border-left:5px solid #94a6b9}
+.insight article{break-inside:avoid}

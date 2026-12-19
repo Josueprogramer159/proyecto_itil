@@ -1,3 +1,4 @@
+import catalog from '../../shared/itil.json'
 // Reglas de auditoría compartidas con el servidor. Copia ES de backend/src/domain.cjs.
 
 const today = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10), uid = () => crypto.randomUUID();
@@ -13,6 +14,9 @@ const controls = [
 const stations = ['Identificación del sistema', 'Cuentas y privilegios', 'Política de contraseñas', 'Actualizaciones', 'Registros del sistema', 'Integridad SHA-256'], os = ['Windows', 'Linux'], statuses = ['Cumple', 'Parcial', 'No cumple', 'No aplica'], targets = [...controls.map(c => c[0]), ...stations.flatMap(s => os.map(o => s +
     ' · ' + o))];
 
+
+const laboratory=i=>i>=6&&i<18
+for(const [id,,name] of catalog.practices)if(id>=18)targets[id]=name
 
 function empty(plan, demo = false) {
     return {
@@ -78,7 +82,14 @@ function targetOK(v) {
 
 function validate(d) {
     ensure(d.schema === 3, 'Versión de expediente inválida.');
-    shape(d, 'schedule schema id plan demo sim tests files finds report log closed history', 'Expediente');
+    if(d.records!==undefined){
+        ensure(Array.isArray(d.records),'Historial ITIL inválido.')
+        for(const r of d.records){
+            shape(r,'type time user imported data','Registro ITIL')
+            ensure(record(r.data)&&typeof r.type==='string'&&accountKey(r.user)&&r.user&&typeof r.time==='string'&&dateOK(r.time.slice(0,10))&&new Date(r.time).toISOString()===r.time)
+        }
+    }
+    shape(d, 'records schedule schema id plan demo sim tests files finds report log closed history', 'Expediente');
     ensure(typeof d.id === 'string' && d.id.length > 0 && d.id.length <= 80 && typeof d.demo === 'boolean' && typeof d.closed === 'boolean' && (d.sim === undefined || typeof d.sim === 'boolean'));
     let p = d.plan;
     fields(p, {
@@ -153,7 +164,7 @@ function fieldWork(d) {
     let g = [];
     targets.forEach((s, i) => {
         let t = d.tests[i];
-        if (!academic(d) && i >= 6 && !t && !d.files.some(f => +f.target === i))
+        if ((i>=18 || !academic(d) && laboratory(i)) && !t && !d.files.some(f => +f.target === i))
             return;
         total++;
         const before = g.length;
@@ -163,7 +174,7 @@ function fieldWork(d) {
             let attached = d.files.filter(f => f.correction === undefined && +f.target === i);
             if (!attached.length)
                 g.push('Adjuntar evidencia de ' + s);
-            else if (i >= 6 && !attached.some(image))
+            else if (laboratory(i) && !attached.some(image))
                 g.push('Falta captura de ' + s);
             if (['Parcial', 'No cumple'].includes(t.state) && !d.finds.some(h => +h.target === i))
                 g.push('Documentar hallazgo de ' + s);
@@ -266,11 +277,11 @@ function activities(d,now=today()){
     add('P','Plan de auditoría',phases[0],s.start,date(.1),100,1)
     targets.forEach((title,i)=>{
         const t=d.tests[i],files=d.files.filter(f=>+f.target===i&&f.correction===undefined)
-        if(i>=6&&!academic(d)&&!t&&!files.length)return
-        const hasProof=i<6?files.length:files.some(image)
+        if((i>=18||laboratory(i)&&!academic(d))&&!t&&!files.length)return
+        const hasProof=!laboratory(i)?files.length:files.some(image)
         const missing=['Parcial','No cumple'].includes(t?.state)&&!d.finds.some(h=>+h.target===i)
         const pct=!t?.reason?(files.length?25:0):t.state==='No aplica'?100:!hasProof?50:missing?75:100
-        add('T'+(i+1),title,phases[1],date(i<6 ? .1 : .3),date(i<6 ? .55 : .7),pct,i<6?2:3)
+        add('T'+(i+1),title,phases[1],date(!laboratory(i) ? .1 : .3),date(!laboratory(i) ? .55 : .7),pct,laboratory(i)?3:2)
     })
     d.finds.forEach((h,i)=>{
         const id='H'+(i+1)

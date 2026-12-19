@@ -27,10 +27,10 @@ async function storeSchedule(db,d) {
   }
 }
 
-async function loadSchedule(db,id) {
-  const [c]=await rows(db,'SELECT * FROM cronogramas WHERE auditoria_id=?',id)
+function loadSchedule(data) {
+  const [c]=data.cronogramas
   const s={start:c.inicio,end:c.fin,owner:c.responsable||'',items:{},actual:{},requests:[]}
-  for(const t of await rows(db,'SELECT * FROM actividades WHERE auditoria_id=? ORDER BY LENGTH(codigo),codigo',id)){
+  for(const t of data.actividades){
     const k=t.codigo
     if(t.inicio) s.items[k]={
       owner:t.responsable||'',supervisor:t.supervisor||'',notes:t.notas,after:t.predecesora||'',
@@ -39,7 +39,7 @@ async function loadSchedule(db,id) {
     }
     if(t.inicio_real) s.actual[k]={began:t.inicio_real,...(t.fin_real?{finished:t.fin_real}:{})}
   }
-  for(const r of await rows(db,'SELECT * FROM reprogramaciones WHERE auditoria_id=? ORDER BY numero',id)){
+  for(const r of data.reprogramaciones){
     s.requests.push({id:r.actividad,oldStart:r.inicio_anterior,oldEnd:r.fin_anterior,start:r.inicio_propuesto,
       end:r.fin_propuesto,reason:r.motivo,by:r.solicitante,on:r.fecha_solicitud,state:r.estado,
       ...(r.decidido_por?{decided:r.decidido_por,at:r.fecha_decision}:{})})

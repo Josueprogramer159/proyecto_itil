@@ -41,7 +41,7 @@ const environment = computed(() => S.simulation ? 'Simulación · datos ficticio
       <AuditSelector v-if="S.a" :simulation="simulation" />
     </header>
     <section>
-      <div v-if="empty" v-html="empty"></div>
+      <div v-if="empty" v-safe="empty"></div>
       <router-view v-else></router-view>
     </section>
   </main>

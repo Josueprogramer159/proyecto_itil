@@ -3,5 +3,5 @@ defineProps({ left: { type: String, default: '' }, right: { type: String, defaul
 </script>
 
 <template>
-  <div class="row line"><div v-html="left"></div><div v-html="right"></div></div>
+  <div class="row line"><div v-safe="left"></div><div v-safe="right"></div></div>
 </template>

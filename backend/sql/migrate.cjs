@@ -6,7 +6,7 @@ const fs=require('node:fs')
 const path=require('node:path')
 const {createMySQLPool}=require('../src/mysql.cjs')
 const {rows,write,transaction,isoDate}=require('../src/database.cjs')
-const {loadAudit,storeAudit,logEvent}=require('../src/repository.cjs')
+const {reconstruct,storeAudit,logEvent}=require('../src/repository.cjs')
 const {fingerprint}=require('../src/audits.cjs')
 const {validate,ensure,initialSchedule,targets}=require('../src/domain.cjs')
 const {instalar}=require('./install.cjs')
@@ -105,7 +105,7 @@ async function transfer(pool,source){
     const events=await rows(db,'SELECT fecha,actor AS login,operacion AS op,auditoria_id AS audit,hallazgo,accion AS action FROM eventos ORDER BY id')
     ensure(isDeepStrictEqual(events.map(({fecha,hallazgo,...e})=>({...e,time:isoDate(fecha),item:hallazgo==null?null:hallazgo-1})),source.events),'Diferencia en eventos.')
     for(const {d} of docs){
-      const loaded=await loadAudit(db,d.id)
+      const loaded=await reconstruct(db,d.id)
       validate(loaded)
       ensure(isDeepStrictEqual(loaded,d),'Diferencia al reconstruir el expediente.')
     }

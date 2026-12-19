@@ -80,12 +80,14 @@ async function check(){
     const doc=await remote('save',{op:'create',value},actor)
     await remote('save',{op:'import',value:{...doc,sim:true}},admin,400)
     assert.deepEqual(await local('list',{},admin),[doc])
+    assert.deepEqual(await remote('list',{},reader),[])
+    await local('membership',{id:doc.id,login:'lector',active:true,reason:'Consulta autorizada'},admin)
     assert.equal((await remote('list',{},reader))[0].log[0].user,'Luis Vera (@aud)')
     const edit={op:'plan',version:1,id:doc.id,value:{...value,service:'Soporte'}}
-    await remote('save',edit,reader,400)
+    await remote('save',edit,reader,403)
     await local('save',edit,admin)
     assert.match((await remote('save',edit,actor,400)).error,/otra sesión/)
-    await local('update',{login:'aud',role:'Auditor',active:0},admin)
+    await local('update',{reason:'Cambio de funciones',login:'aud',role:'Auditor',active:0},admin)
     await remote('list',{},actor,401)
     console.log('OK · HTTPS, origen, alta local, roles, concurrencia y revocación en '+lan.address)
   }finally{
