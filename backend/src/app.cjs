@@ -54,7 +54,8 @@ function createApp(service,lan,development=false){
     const requestHost=req.get('host')
     // Permitir tanto 127.0.0.1 como localhost
     if(requestHost!==host&&requestHost!==host.replace('127.0.0.1','localhost'))return res.status(403).end()
-    res.locals.origin=req.protocol+'://'+host
+    // Usar el mismo host que viene en la petición para el origin
+    res.locals.origin=req.protocol+'://'+requestHost
     next()
   })
 
