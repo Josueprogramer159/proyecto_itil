@@ -11,3 +11,6 @@ node_modules/
 
 # Build generado (se reconstruye con npm run build)
 /frontend-vue/dist/
+
+# Scripts temporales de administración
+backend/reset-password.cjs
